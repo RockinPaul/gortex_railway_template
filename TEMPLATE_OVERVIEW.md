@@ -30,7 +30,8 @@ Hosting gortex on Railway means one daemon service and one optional UI service. 
 - `gortex`: built from the template repo's Dockerfile (`alpine`, git, checksum-verified `gortex_linux_ARCH` v0.64.12), healthcheck `/healthz`, public domain, volume at `/data`. Starts `gortex daemon start --http-addr [::]:7411 --tools readonly` after cloning and tracking `GORTEX_REPOS`; the token comes from `GORTEX_DAEMON_HTTP_TOKEN`.
 - `web`: built from `Dockerfile.web` (upstream UI at a pinned commit, Next.js standalone, Caddy), healthcheck `/healthz`, public domain, `WEB_USER` / `WEB_PASSWORD`.
 - Agents connect to `https://YOUR-GORTEX-DOMAIN/mcp` with `Authorization: Bearer YOUR-TOKEN`. Claude Code: `claude mcp add --transport http gortex https://YOUR-GORTEX-DOMAIN/mcp --header "Authorization: Bearer YOUR-TOKEN"`.
-- The default `GORTEX_REPOS` is gortex's own repository, indexed in under thirty seconds, so the deploy is explorable immediately. Replace it with your repositories; private ones use `GIT_TOKEN`.
+- The default `GORTEX_REPOS` is `gortexhq/web`, the upstream web UI (about 90 files), indexed in seconds, so the deploy is explorable immediately. Replace it with your repositories; private ones use `GIT_TOKEN`.
+- The volume starts at 5120 MB. A repository's first index briefly needs about 7–8× its final store in free disk (gortex's own repository: a 2.5 GB store, about 19 GB at peak), so grow the volume before tracking a large repository. Usage drops back to about the store size once indexing finishes, and restarts reuse the store.
 
 ## Why Deploy gortex on Railway?
 
