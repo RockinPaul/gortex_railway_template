@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12 — gortex v0.64.12
+
+- `gortex` runs the v0.64.12 release binary (was v0.64.11). Both checksums match the release's `checksums.txt`, whose cosign signature verifies against gortex's own `release.yml` workflow at the `v0.64.12` tag.
+- Upstream fixes five security advisories, among them GHSA-ccjq-25j8-m4ph (a tracked repository's `.gortex.yaml` can no longer run commands or pick providers) and GHSA-pm83-jjqr-9h7j (the HTTP listener refuses cross-site browser requests). Bearer tokens are no longer accepted in URL query strings; this template always sends them as an `Authorization` header.
+- With a token configured the daemon does not check `Host`, so the public domain and the `web` proxy keep working without `--http-allowed-host`. The browser-`Origin` refusal that `web/Caddyfile` works around is unchanged, so the Caddy rule stays.
+
+### Upgrading an existing deployment
+
+Nothing to change. On its first start v0.64.12 upgrades the graph store schema in place. It checks free disk space first and, when there is room, keeps a copy of the old store as `store.sqlite.v40.backup` next to it under `/data/data/gortex/`; the daemon deletes that copy after 14 days, or run `gortex store cleanup-backup --backend-path /data/data/gortex/store.sqlite` sooner. A volume too full for the upgrade makes the daemon refuse to start with a "not enough free disk space" error and leaves the store untouched: grow the volume, then redeploy. v0.64.11 cannot read the upgraded store; to roll back, restore the backup before deploying the old release.
+
 ## 2026-11 — gortex v0.64.11
 
 - `gortex` runs the v0.64.11 release binary (was v0.64.8). Both checksums match the release's `checksums.txt` and the downloaded archives.
