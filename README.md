@@ -11,7 +11,7 @@ No database and no LLM key are needed. gortex parses code with tree-sitter and k
 
 ## Which repositories get indexed
 
-`GORTEX_REPOS` on the `gortex` service is a comma-separated list of git URLs, or `name=url` pairs. On every start the entrypoint clones each repo into `/data/repos/<name>` (or fast-forwards it if it exists), registers it with `gortex track`, and then starts the daemon, which indexes everything it tracks. An entry that cannot be cloned is skipped with a warning in the logs; the other repos still come up. A background loop pulls every `GORTEX_SYNC_INTERVAL` seconds, and the daemon reindexes changed files incrementally. The default is gortex's own repository, so a fresh deploy has a real codebase to explore; replace it with yours.
+`GORTEX_REPOS` on the `gortex` service is a comma-separated list of git URLs, or `name=url` pairs. On every start the entrypoint clones each repo into `/data/repos/<name>` (or fast-forwards it if it exists), registers it with `gortex track`, and then starts the daemon, which indexes everything it tracks. An entry that cannot be cloned is skipped with a warning in the logs; the other repos still come up. A background loop pulls every `GORTEX_SYNC_INTERVAL` seconds, and the daemon reindexes changed files incrementally. The default is `gortexhq/web`, the upstream web UI this template ships (about 90 files), so a fresh deploy has a small real codebase to explore within seconds; replace it with yours. Grow the volume before tracking a large repository (see sizing below).
 
 Private repositories: set `GIT_TOKEN` to a token with read access (a GitHub fine-grained token, for example). It is handed to git through a credential helper, never written into a URL or config file. Use plain `https://` URLs.
 
@@ -69,7 +69,7 @@ The UI is optional. Delete the `web` service if you only need MCP and the API.
 | Variable | Default | Purpose |
 |---|---|---|
 | `GORTEX_DAEMON_HTTP_TOKEN` | generated | Bearer token for `/mcp` and `/v1/*`. Read natively by gortex. The daemon refuses to start on a public bind without it. |
-| `GORTEX_REPOS` | `https://github.com/zzet/gortex` | Repositories to clone, track, and index. `url` or `name=url`, comma-separated. |
+| `GORTEX_REPOS` | `https://github.com/gortexhq/web` | Repositories to clone, track, and index. `url` or `name=url`, comma-separated. |
 | `GORTEX_TOOLS` | `readonly` | Published MCP tool preset. |
 | `GORTEX_SYNC_INTERVAL` | `300` | Seconds between `git pull` rounds. `0` disables syncing. |
 | `PORT` | `7411` | Listening port for the public domain and the private network. |
@@ -96,7 +96,9 @@ The UI is optional. Delete the `web` service if you only need MCP and the API.
 /data/cache/gortex/                  daemon state, logs
 ```
 
-Everything under `/data` can be deleted; the next start clones and indexes again. Sizing: gortex's own repo (4,800 files) indexed in under thirty seconds into a 220 MB store; upstream reports 580 MB peak memory for VS Code and 5 GB for the Linux kernel.
+Everything under `/data` can be deleted; the next start clones and indexes again.
+
+Sizing: **a repository's first index briefly needs about 7–8× its final store in free disk.** While gortex indexes a repository for the first time, its SQLite write-ahead log grows far past the final store and is only truncated once indexing finishes. Measured on Railway with v0.64.12 (2026-12-02): gortex's own repository (3,345 files) ended at a 2.5 GB store but peaked at about 19 GB (2.4 GB store plus a 16.7 GB log), so it fills the template's 5120 MB volume and never finishes; the default `gortexhq/web` (92 files) peaks at 16 MB. Later restarts reuse the store: the same 2.5 GB store was ready again in 37 seconds without the log growing. Before you add a large repository, grow the volume in the service's settings (volumes resize online but never shrink); once the first index has finished, usage drops back to roughly the store size.
 
 ## Upgrading gortex
 
